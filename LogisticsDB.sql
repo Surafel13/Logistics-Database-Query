@@ -280,3 +280,110 @@ SELECT * FROM Orders;
 SELECT * FROM OrderPackage;
 SELECT * FROM Shipment;
 SELECT * FROM Payment;
+
+
+
+-- triggers
+
+
+DELIMITER //
+
+CREATE TRIGGER SupplierAdded
+AFTER INSERT ON Supplier
+FOR EACH ROW
+BEGIN
+    INSERT INTO SuppliersName(SupplierName)
+    VALUES (NEW.SupplierName);
+END;
+//
+
+CREATE TRIGGER SupplierUpdated
+AFTER UPDATE ON Supplier
+FOR EACH ROW
+BEGIN
+    UPDATE SuppliersName 
+    SET SupplierName = NEW.SupplierName
+    WHERE SupplierName = OLD.SupplierName;
+END;
+//
+
+CREATE TRIGGER SupplierDeleted
+AFTER DELETE ON Supplier
+FOR EACH ROW
+BEGIN
+    DELETE FROM SuppliersName 
+    WHERE SupplierName = OLD.SupplierName;
+END;
+//
+
+DELIMITER ;
+
+
+-- view
+
+CREATE VIEW PackageShipmentReport AS
+SELECT 
+    P.PackageID,
+    P.DeliveryLocation,
+    P.PackageStatus,
+    P.Price,
+    V.PlateNumber,
+    S.DriverID,
+    S.DepartureTime,
+    S.DeliveryDate
+FROM Package P
+JOIN Shipment S ON P.PackageID = S.PackageID
+JOIN Vehicle V ON S.VehicleID = V.VehicleID
+WHERE P.Price > (
+    SELECT AVG(Price) FROM Package
+);
+
+-- procedures
+
+DELIMITER $$
+
+CREATE PROCEDURE ShowDeliveredPackages()
+BEGIN
+    SELECT 
+        PackageID, 
+        DeliveryLocation, 
+        PackageStatus, 
+        Price 
+    FROM Package 
+    WHERE PackageStatus = 'Delivered';
+END $$
+
+DELIMITER ;
+
+CALL ShowDeliveredPackages();
+
+DELIMITER $$
+
+CREATE PROCEDURE ShowShipmentsByDriver(IN driver_id INT)
+BEGIN
+    SELECT 
+        ShipmentID,
+        PackageID,
+        DepartureTime,
+        DeliveryDate,
+        TransportStatus
+    FROM Shipment
+    WHERE DriverID = driver_id;
+END $$
+
+DELIMITER ;
+
+CALL ShowShipmentsByDriver(3);
+
+-- Transaction
+START TRANSACTION;
+
+UPDATE Package
+SET PackageStatus = 'Shipped'
+WHERE PackageID = 4;
+
+UPDATE Warehouse
+SET Capacity = Capacity - 1
+WHERE WarehouseID = 2;
+
+COMMIT;
