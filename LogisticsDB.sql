@@ -387,3 +387,40 @@ SET Capacity = Capacity - 1
 WHERE WarehouseID = 2;
 
 COMMIT;
+
+
+CREATE USER 'Abebe'@'localhost' IDENTIFIED BY 'Abe123';
+
+GRANT INSERT, UPDATE ON NationalLogestics.Package TO 'Abebe'@'localhost';
+
+REVOKE INSERT, UPDATE ON NationalLogestics.Package FROM 'Abebe'@'localhost';
+
+
+-- track changes
+
+CREATE TABLE PackageAudit (
+    AuditID INT AUTO_INCREMENT PRIMARY KEY,
+    PackageID INT,
+    DeletedAt DATETIME,
+    DeletedBy VARCHAR(100)
+);
+
+DELIMITER $$
+
+CREATE TRIGGER AffterPackageDeleted
+AFTER DELETE ON Package
+FOR EACH ROW
+BEGIN
+    INSERT INTO PackageAudit (PackageID, DeletedAt, DeletedBy)
+    VALUES (OLD.PackageID, NOW(), CURRENT_USER());
+END $$
+
+DELIMITER ;
+
+
+
+-- Logging 
+
+SET GLOBAL general_log = ON;
+SET GLOBAL general_log_file = 'C:/mysql_logs/general.log';
+SHOW VARIABLES LIKE 'general_log%';
